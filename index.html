@@ -568,6 +568,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzqgHTb9LiPEXlqPQAZpcp4H6
   function weightHint(ex) {
     var s = String(ex.intensity || '');
     if (/свой\s*вес/i.test(s)) return 'свой вес';
+    var t = s.replace(/\s+/g, '').replace(/кг$/i, '');
+    if (/^\d+([.,]\d+)?([+*x×]\d+([.,]\d+)?)*$/i.test(t)) return t.replace(/[*x×]/gi, '×');
     var m = s.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:кг|[*+x×]|$)/i);
     return m ? m[1] : 'кг';
   }
@@ -740,12 +742,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzqgHTb9LiPEXlqPQAZpcp4H6
       box.innerHTML = '<div class="pg-head"><span>Прогресс</span></div><div class="pg-empty">Запиши подходы — здесь появится график по неделям.</div>';
       return;
     }
-    var last = pts[pts.length - 1], prev = pts.length > 1 ? pts[pts.length - 2] : null;
-    var diff = prev ? last.v - prev.v : 0;
-    box.innerHTML = '<div class="pg-head"><span>' + (s.useW ? 'Рабочий вес' : 'Лучший подход') + '</span><b>' + fmtN(last.v) + ' ' + s.unit + '</b>' +
-      (prev && diff ? '<small class="' + (diff < 0 ? 'down' : '') + '">' + (diff > 0 ? '+' : '−') + fmtN(Math.abs(diff)) + ' ' + s.unit + ' к ' + prev.label + '</small>' : '') + '</div>' +
-      (s.useW && last.vol ? '<div class="pg-sub">Объём: ' + Math.round(last.vol).toLocaleString('ru-RU') + ' кг' +
-        (prev && prev.vol ? ' · было ' + Math.round(prev.vol).toLocaleString('ru-RU') + ' кг' : '') + '</div>' : '') +
+    box.innerHTML = '<div class="pg-head"><span>Прогресс</span></div>' +
       (pts.length > 1 ? chartSvg(pts) : '<div class="pg-empty">График появится со второй недели.</div>');
   }
 
@@ -784,13 +781,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzqgHTb9LiPEXlqPQAZpcp4H6
     var setsEl = $('.sets', card.el);
     var i = setsEl.children.length;
     var ex = card.ex;
-    var pv = ex.prev && ex.prev.sets && ex.prev.sets[i] || {};
     var row = document.createElement('div');
     row.className = 'set';
     row.innerHTML = '<span class="i">' + (i + 1) + '</span>' +
-      '<input data-f="w" inputmode="decimal" autocomplete="off" aria-label="Вес, подход ' + (i + 1) + '" placeholder="' + esc((setWeights(ex) || [])[i] || pv.w || weightHint(ex)) + '">' +
+      '<input data-f="w" inputmode="decimal" autocomplete="off" aria-label="Вес, подход ' + (i + 1) + '" placeholder="' + esc((setWeights(ex) || [])[i] || weightHint(ex)) + '">' +
       '<span class="u">×</span>' +
-      '<input data-f="r" inputmode="numeric" autocomplete="off" aria-label="Повторы, подход ' + (i + 1) + '" placeholder="' + esc(pv.r || repsHint(ex)) + '">' +
+      '<input data-f="r" inputmode="numeric" autocomplete="off" aria-label="Повторы, подход ' + (i + 1) + '" placeholder="' + esc(repsHint(ex) || (unitFor(ex) === 'сек' ? 'сек' : 'раз')) + '">' +
       '<span class="u">' + unitFor(ex) + '</span>';
     $('[data-f="w"]', row).value = val && val.w || '';
     $('[data-f="r"]', row).value = val && val.r || '';
