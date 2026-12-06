@@ -575,6 +575,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzqgHTb9LiPEXlqPQAZpcp4H6
   function weightHint(ex) {
     var s = String(ex.intensity || '');
     if (/свой\s*вес/i.test(s)) return 'свой вес';
+    var pr = pairW(s);
+    if (pr) return fmtW(pr.w);
     var t = s.replace(/\s+/g, '').replace(/кг$/i, '');
     if (/^\d+([.,]\d+)?([+*x×]\d+([.,]\d+)?)*$/i.test(t)) return t.replace(/[*x×]/gi, '×');
     var m = s.match(/^\s*(\d+(?:[.,]\d+)?)\s*(?:кг|[*+x×]|$)/i);
@@ -593,16 +595,29 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzqgHTb9LiPEXlqPQAZpcp4H6
     }
     return null;
   }
+  // «10*2» у тренера = 2 гантели по 10 кг: вес — большее число, количество — меньшее (до 4)
+  function pairW(v) {
+    var m = String(v || '').replace(/\s*кг\s*$/i, '').match(/^\s*(\d+(?:[.,]\d+)?)\s*[*x×]\s*(\d+(?:[.,]\d+)?)\s*$/i);
+    if (!m) return null;
+    var a = parseFloat(m[1].replace(',', '.')), b = parseFloat(m[2].replace(',', '.'));
+    if (b <= 4 && b % 1 === 0 && a > b) return { w: m[1], n: b };
+    if (a <= 4 && a % 1 === 0 && b > a) return { w: m[2], n: a };
+    return null;
+  }
+  function fmtW(w) { return String(w).replace(',', '.'); }
   // «12.5+12.5» → «12.5+12.5 кг», «10*2» → «10×2 кг», «12.5кг» → «12.5 кг»; остальное как у тренера
   function weightText(v) {
     v = String(v || '').replace(/\s+/g, ' ').trim();
     if (!v) return '';
+    var pr = pairW(v);
+    if (pr) return fmtW(pr.w) + ' кг × ' + pr.n;
     if (/кг$/i.test(v)) return v.replace(/\s*кг$/i, ' кг');
     if (/^[\d.,]+(\s*[+*x×]\s*[\d.,]+)*$/i.test(v)) return v.replace(/\s*[*x×]\s*/gi, '×').replace(/\s*\+\s*/g, '+') + ' кг';
     return v;
   }
   function intensityText(ex) {
     var w = setWeights(ex);
+    if (w && w.every(function (x) { return x === w[0]; })) return w[0] + ' кг';
     return w ? w.join(' / ') + ' кг' : weightText(ex.intensity);
   }
   function intensityLabel(ex) {
